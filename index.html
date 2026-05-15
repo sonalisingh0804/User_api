@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User CRUD System</title>
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, Helvetica, sans-serif;
+    }
+
+    body{
+      background:#f1f5f9;
+      padding:40px;
+    }
+
+    .container{
+      width:80%;
+      margin:auto;
+      background:white;
+      padding:30px;
+      border-radius:10px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h1{
+      margin-bottom:25px;
+      color:#1e293b;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-bottom:40px;
+    }
+
+    table th,
+    table td{
+      border:1px solid #ccc;
+      padding:12px;
+      text-align:center;
+    }
+
+    table th{
+      background:#e2e8f0;
+    }
+
+    .btn{
+      padding:8px 15px;
+      border:none;
+      border-radius:5px;
+      cursor:pointer;
+      color:white;
+      margin-right:5px;
+    }
+
+    .edit-btn{
+      background:#f59e0b;
+    }
+
+    .delete-btn{
+      background:#ef4444;
+    }
+
+    .add-section{
+      margin-top:20px;
+    }
+
+    .form-group{
+      display:flex;
+      gap:10px;
+      margin-top:15px;
+    }
+
+    input{
+      padding:10px;
+      width:250px;
+      border:1px solid #ccc;
+      border-radius:5px;
+    }
+
+    .add-btn{
+      background:#2563eb;
+      color:white;
+      border:none;
+      padding:10px 20px;
+      border-radius:5px;
+      cursor:pointer;
+    }
+
+    .add-btn:hover{
+      background:#1d4ed8;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>All Users</h1>
+
+  <table>
+
+    <thead>
+
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Password</th>
+        <th>Action</th>
+      </tr>
+
+    </thead>
+
+    <tbody id="userTable">
+
+    </tbody>
+
+  </table>
+
+
+  <div class="add-section">
+
+    <h1>Add User</h1>
+
+    <div class="form-group">
+
+      <input 
+        type="text" 
+        id="name" 
+        placeholder="Enter Name"
+      >
+
+      <input 
+        type="email" 
+        id="email" 
+        placeholder="Enter Email"
+      >
+
+      <input 
+        type="password" 
+        id="password" 
+        placeholder="Enter Password"
+      >
+
+      <button class="add-btn" onclick="registerUser()">
+        Add
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+
+let editUserId = null;
+
+
+/* ---------------- REGISTER USER ---------------- */
+
+async function registerUser(){
+
+  const user = {
+
+    name: document.getElementById("name").value,
+
+    email: document.getElementById("email").value,
+
+    password: document.getElementById("password").value
+
+  };
+
+
+  // UPDATE USER
+
+  if(editUserId){
+
+    await fetch(`http://localhost:3000/updateUser/${editUserId}`,{
+
+      method:"PUT",
+
+      headers:{
+        "Content-Type":"application/json"
+      },
+
+      body:JSON.stringify(user)
+
+    });
+
+    alert("User Updated");
+
+    editUserId = null;
+
+    document.querySelector(".add-btn").innerText = "Add";
+
+  }
+
+  // ADD USER
+
+  else{
+
+    await fetch("http://localhost:3000/register",{
+
+      method:"POST",
+
+      headers:{
+        "Content-Type":"application/json"
+      },
+
+      body:JSON.stringify(user)
+
+    });
+
+    alert("User Added");
+
+  }
+
+  document.getElementById("name").value = "";
+  document.getElementById("email").value = "";
+  document.getElementById("password").value = "";
+
+  getUsers();
+
+}
+
+
+
+/* ---------------- GET USERS ---------------- */
+
+async function getUsers(){
+
+  const response = await fetch("http://localhost:3000/users");
+
+  const users = await response.json();
+
+  let output = "";
+
+  users.forEach((u)=>{
+
+    output += `
+
+      <tr>
+
+        <td>${u.name}</td>
+
+        <td>${u.email}</td>
+
+        <td>${u.password}</td>
+
+        <td>
+
+          <button 
+            class="btn edit-btn"
+            onclick="editUser(
+              '${u._id}',
+              '${u.name}',
+              '${u.email}',
+              '${u.password}'
+            )"
+          >
+            Edit
+          </button>
+
+          <button 
+            class="btn delete-btn"
+            onclick="deleteUser('${u._id}')"
+          >
+            Delete
+          </button>
+
+        </td>
+
+      </tr>
+
+    `;
+
+  });
+
+  document.getElementById("userTable").innerHTML = output;
+
+}
+
+
+
+/* ---------------- DELETE USER ---------------- */
+
+async function deleteUser(id){
+
+  await fetch(`http://localhost:3000/deleteUser/${id}`,{
+
+    method:"DELETE"
+
+  });
+
+  alert("User Deleted");
+
+  getUsers();
+
+}
+
+
+
+/* ---------------- EDIT USER ---------------- */
+
+function editUser(id,name,email,password){
+
+  document.getElementById("name").value = name;
+
+  document.getElementById("email").value = email;
+
+  document.getElementById("password").value = password;
+
+  editUserId = id;
+
+  document.querySelector(".add-btn").innerText = "Update";
+
+}
+
+
+
+/* ---------------- LOAD USERS ---------------- */
+
+getUsers();
+
+</script>
+
+</body>
+</html>
